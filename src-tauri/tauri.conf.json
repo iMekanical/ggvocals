@@ -1,0 +1,22 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "ggVocals",
+  "version": "0.1.0",
+  "identifier": "com.zmbies.ggvocals",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "ggVocals",
+        "width": 1200,
+        "height": 800,
+        "fullscreen": false
+      }
+    ]
+  }
+}

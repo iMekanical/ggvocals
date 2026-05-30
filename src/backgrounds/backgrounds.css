@@ -1,0 +1,85 @@
+.background-cycle {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+.background-layer {
+  position: absolute;
+  inset: -10%;
+  opacity: 0;
+  transition: opacity 2s ease;
+  will-change: opacity, transform, filter;
+}
+
+.background-layer.active { opacity: 1; }
+.background-cycle.blackout .background-layer { opacity: 0; }
+
+.bg-aurora {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(34, 211, 238, 0.55), transparent 32%),
+    radial-gradient(circle at 76% 24%, rgba(168, 85, 247, 0.5), transparent 30%),
+    radial-gradient(circle at 52% 78%, rgba(16, 185, 129, 0.42), transparent 36%),
+    #020617;
+  filter: blur(12px) saturate(1.25);
+  animation: auroraDrift 16s ease-in-out infinite alternate;
+}
+
+.bg-neon-grid {
+  background:
+    linear-gradient(rgba(56,189,248,0.25) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56,189,248,0.25) 1px, transparent 1px),
+    radial-gradient(circle at 50% 95%, rgba(236,72,153,0.45), transparent 45%),
+    #030712;
+  background-size: 54px 54px, 54px 54px, 100% 100%, auto;
+  transform: perspective(700px) rotateX(58deg) translateY(12%);
+  animation: gridDrift 8s linear infinite;
+}
+
+.bg-radial-pulse {
+  background:
+    repeating-radial-gradient(circle at 50% 50%, rgba(255,255,255,0.12) 0 2px, transparent 2px 28px),
+    radial-gradient(circle at 50% 50%, rgba(14,165,233,0.42), transparent 38%),
+    #000;
+  animation: pulseZoom 6s ease-in-out infinite alternate;
+}
+
+.bg-vocal-waves {
+  background:
+    repeating-linear-gradient(115deg, transparent 0 22px, rgba(45,212,191,0.14) 22px 25px),
+    repeating-linear-gradient(65deg, transparent 0 32px, rgba(244,114,182,0.16) 32px 35px),
+    linear-gradient(135deg, #020617, #111827 48%, #050816);
+  animation: waveSweep 12s ease-in-out infinite alternate;
+}
+
+.bg-starfield {
+  background:
+    radial-gradient(circle, rgba(255,255,255,0.95) 0 1px, transparent 1.6px) 0 0 / 67px 67px,
+    radial-gradient(circle, rgba(125,211,252,0.8) 0 1px, transparent 1.8px) 30px 20px / 101px 101px,
+    radial-gradient(circle at 50% 50%, rgba(99,102,241,0.4), transparent 55%),
+    #020617;
+  animation: starFloat 18s linear infinite;
+}
+
+@keyframes auroraDrift {
+  from { transform: scale(1.03) rotate(-2deg); }
+  to { transform: scale(1.12) rotate(3deg); }
+}
+@keyframes gridDrift {
+  from { background-position: 0 0, 0 0, 0 0, 0 0; }
+  to { background-position: 0 54px, 54px 0, 0 0, 0 0; }
+}
+@keyframes pulseZoom {
+  from { transform: scale(0.96); filter: hue-rotate(0deg); }
+  to { transform: scale(1.12); filter: hue-rotate(70deg); }
+}
+@keyframes waveSweep {
+  from { background-position: 0 0, 0 0, 0 0; transform: scale(1); }
+  to { background-position: 120px -80px, -140px 90px, 0 0; transform: scale(1.08); }
+}
+@keyframes starFloat {
+  from { background-position: 0 0, 30px 20px, 0 0, 0 0; }
+  to { background-position: 70px 120px, -30px 160px, 0 0, 0 0; }
+}

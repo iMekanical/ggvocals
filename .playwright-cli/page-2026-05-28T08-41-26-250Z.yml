@@ -1,0 +1,50 @@
+- main [ref=e3]:
+  - img [ref=e6]
+  - generic "Vocal tuning visualization"
+  - generic "ggVocals vocal tuning":
+    - generic: ggVocals ggVocals ggVocals
+    - generic: vocal tuning vocal tuning vocal tuning
+  - complementary:
+    - button "Open settings menu" [expanded] [active] [ref=e345]:
+      - img [ref=e347]
+      - text: Menu
+    - generic [ref=e378]:
+      - generic [ref=e379]: Vocal range
+      - combobox "Vocal range" [ref=e380]:
+        - option "I don't know / test me" [selected]
+        - option "Bass (E2–E4)"
+        - option "Baritone (G2–G4)"
+        - option "Tenor (C3–C5)"
+        - option "Contralto (D3–D5)"
+        - option "Alto (F3–F5)"
+        - option "Mezzo-soprano (A3–A5)"
+        - option "Soprano (C4–C6)"
+      - paragraph [ref=e381]: No range saved yet.
+  - dialog "What is your vocal range?" [ref=e350]:
+    - generic [ref=e351]:
+      - paragraph [ref=e352]: first run setup
+      - heading "What is your vocal range?" [level=2] [ref=e353]
+      - paragraph [ref=e354]: This helps ggVocals tune the visualization to your voice. You can change it later in the hidden menu.
+      - generic [ref=e355]:
+        - button "Bass E2–E4" [ref=e356]:
+          - strong [ref=e357]: Bass
+          - generic [ref=e358]: E2–E4
+        - button "Baritone G2–G4" [ref=e359]:
+          - strong [ref=e360]: Baritone
+          - generic [ref=e361]: G2–G4
+        - button "Tenor C3–C5" [ref=e362]:
+          - strong [ref=e363]: Tenor
+          - generic [ref=e364]: C3–C5
+        - button "Contralto D3–D5" [ref=e365]:
+          - strong [ref=e366]: Contralto
+          - generic [ref=e367]: D3–D5
+        - button "Alto F3–F5" [ref=e368]:
+          - strong [ref=e369]: Alto
+          - generic [ref=e370]: F3–F5
+        - button "Mezzo-soprano A3–A5" [ref=e371]:
+          - strong [ref=e372]: Mezzo-soprano
+          - generic [ref=e373]: A3–A5
+        - button "Soprano C4–C6" [ref=e374]:
+          - strong [ref=e375]: Soprano
+          - generic [ref=e376]: C4–C6
+      - button "I don't know — test my range" [ref=e377]

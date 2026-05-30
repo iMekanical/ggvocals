@@ -1,0 +1,53 @@
+- main [ref=e3]:
+  - img [ref=e6]
+  - generic "Vocal tuning visualization"
+  - generic "ggVocals vocal tuning":
+    - generic: ggVocals ggVocals ggVocals
+    - generic: vocal tuning vocal tuning vocal tuning
+  - complementary:
+    - button "Open settings menu" [expanded] [active] [ref=e843]:
+      - img [ref=e845]
+      - text: Menu
+    - generic [ref=e1217]:
+      - generic [ref=e1218]: Vocal range
+      - combobox "Vocal range" [ref=e1219]:
+        - option "I don't know / test me" [selected]
+        - option "Bass (E2–E4)"
+        - option "Baritone (G2–G4)"
+        - option "Tenor (C3–C5)"
+        - option "Contralto (D3–D5)"
+        - option "Alto (F3–F5)"
+        - option "Mezzo-soprano (A3–A5)"
+        - option "Soprano (C4–C6)"
+      - paragraph [ref=e1220]: No range saved yet.
+  - dialog "What is your vocal range?" [ref=e848]:
+    - generic [ref=e849]:
+      - paragraph [ref=e850]: first run setup
+      - heading "What is your vocal range?" [level=2] [ref=e851]
+      - paragraph [ref=e852]: This helps ggVocals tune the visualization to your voice. You can change it later in the hidden menu.
+      - generic [ref=e853]:
+        - button "Bass E2–E4" [ref=e854]:
+          - strong [ref=e855]: Bass
+          - generic [ref=e856]: E2–E4
+        - button "Baritone G2–G4" [ref=e857]:
+          - strong [ref=e858]: Baritone
+          - generic [ref=e859]: G2–G4
+        - button "Tenor C3–C5" [ref=e860]:
+          - strong [ref=e861]: Tenor
+          - generic [ref=e862]: C3–C5
+        - button "Contralto D3–D5" [ref=e863]:
+          - strong [ref=e864]: Contralto
+          - generic [ref=e865]: D3–D5
+        - button "Alto F3–F5" [ref=e866]:
+          - strong [ref=e867]: Alto
+          - generic [ref=e868]: F3–F5
+        - button "Mezzo-soprano A3–A5" [ref=e869]:
+          - strong [ref=e870]: Mezzo-soprano
+          - generic [ref=e871]: A3–A5
+        - button "Soprano C4–C6" [ref=e872]:
+          - strong [ref=e873]: Soprano
+          - generic [ref=e874]: C4–C6
+      - button "I don't know — test my range" [ref=e875]
+  - generic [ref=e876]:
+    - button "Start microphone" [ref=e877]
+    - paragraph [ref=e878]: Tap once to begin vocal tuning.
