@@ -1,12 +1,15 @@
 import { createSignal } from 'solid-js'
 import { VOCAL_RANGES, formatRange, type KnownVocalRangeId, type StoredVocalRange } from '../config/vocalRanges'
 import type { BalloonDifficulty } from '../visualizer/balloonGame'
+import type { VisualizationMode } from '../visualizer/spectrumCanvas'
 
 type HiddenMenuProps = {
   range: StoredVocalRange | null
   difficulty: BalloonDifficulty
+  visualization: VisualizationMode
   onSelectRange: (id: KnownVocalRangeId | 'unknown') => void
   onSelectDifficulty: (difficulty: BalloonDifficulty) => void
+  onSelectVisualization: (mode: VisualizationMode) => void
 }
 
 export function HiddenMenu (props: HiddenMenuProps) {
@@ -26,6 +29,16 @@ export function HiddenMenu (props: HiddenMenuProps) {
           {VOCAL_RANGES.map(range => <option value={range.id}>{range.label} ({formatRange(range.lowMidi, range.highMidi)})</option>)}
         </select>
         <p>{props.range ? `${props.range.label}${props.range.lowMidi ? ` · ${formatRange(props.range.lowMidi, props.range.highMidi)}` : ''}` : 'No range saved yet.'}</p>
+
+        <label for="visualization-select">Visualization</label>
+        <select
+          id="visualization-select"
+          value={props.visualization}
+          onChange={event => props.onSelectVisualization(event.currentTarget.value as VisualizationMode)}
+        >
+          <option value="pop-balloon">pop the balloon</option>
+          <option value="color-peaks">color peaks</option>
+        </select>
 
         <label for="balloon-difficulty-select">Balloon difficulty</label>
         <select

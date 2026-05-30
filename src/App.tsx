@@ -13,6 +13,7 @@ import { StartOverlay } from './components/StartOverlay'
 import { TitleOverlay } from './components/TitleOverlay'
 import { VisualizerCanvas } from './components/VisualizerCanvas'
 import { createBalloonTarget, scoreForDifficulty, type BalloonDifficulty, type BalloonGameTarget } from './visualizer/balloonGame'
+import type { VisualizationMode } from './visualizer/spectrumCanvas'
 import { VOCAL_RANGE_COOKIE, parseVocalRange, serializeVocalRange, storedForKnownRange, type KnownVocalRangeId, type StoredVocalRange } from './config/vocalRanges'
 import { getCookie, setPermanentCookie } from './storage/cookies'
 import './styles/app.css'
@@ -26,6 +27,7 @@ export default function App () {
   const [rangePromptOpen, setRangePromptOpen] = createSignal(false)
   const [balloonTarget, setBalloonTarget] = createSignal<BalloonGameTarget>(createBalloonTarget())
   const [balloonDifficulty, setBalloonDifficulty] = createSignal<BalloonDifficulty>('easy')
+  const [visualizationMode, setVisualizationMode] = createSignal<VisualizationMode>('pop-balloon')
   const [pianoMuted, setPianoMuted] = createSignal(true)
   const [score, setScore] = createSignal(0)
   const pianoGuide = new PianoGuide()
@@ -95,17 +97,17 @@ export default function App () {
 
   return (
     <main class={`app-shell${rangePromptOpen() ? ' range-open' : ''}`}>
-      <PixelGridBackground />
+      <PixelGridBackground disabled={visualizationMode() === 'color-peaks'} />
       <Show when={active()}>
         <BottomConnector />
         <ScoreDisplay score={score()} />
-        <VisualizerCanvas analyser={analyser()} active={active()} target={balloonTarget()} difficulty={balloonDifficulty()} onTargetUpdate={setBalloonTarget} onTargetPop={handleTargetPop} />
+        <VisualizerCanvas analyser={analyser()} active={active()} target={balloonTarget()} difficulty={balloonDifficulty()} visualization={visualizationMode()} onTargetUpdate={setBalloonTarget} onTargetPop={handleTargetPop} />
         <SkipBalloonButton onSkip={() => setBalloonTarget(current => createBalloonTarget(current.id))} />
         <MutePianoButton muted={pianoMuted()} onToggle={() => setPianoMuted(value => !value)} />
       </Show>
       <TitleOverlay exiting={introExiting()} />
       <SponsorBadge />
-      <HiddenMenu range={vocalRange()} difficulty={balloonDifficulty()} onSelectRange={selectRangeFromMenu} onSelectDifficulty={setBalloonDifficulty} />
+      <HiddenMenu range={vocalRange()} difficulty={balloonDifficulty()} visualization={visualizationMode()} onSelectRange={selectRangeFromMenu} onSelectDifficulty={setBalloonDifficulty} onSelectVisualization={setVisualizationMode} />
       <Show when={active()}>
         <RangeOnboarding open={rangePromptOpen()} ensureMic={ensureMic} onSave={saveVocalRange} />
       </Show>

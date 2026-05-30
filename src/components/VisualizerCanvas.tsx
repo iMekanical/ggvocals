@@ -1,13 +1,14 @@
 import { createEffect, onCleanup } from 'solid-js'
 import type { MicFrame, MicrophoneAnalyser } from '../audio/microphone'
 import type { BalloonDifficulty, BalloonGameTarget } from '../visualizer/balloonGame'
-import { drawSpectrumCanvas } from '../visualizer/spectrumCanvas'
+import { drawSpectrumCanvas, type VisualizationMode } from '../visualizer/spectrumCanvas'
 
 type VisualizerCanvasProps = {
   analyser: MicrophoneAnalyser | null
   active: boolean
   target: BalloonGameTarget
   difficulty: BalloonDifficulty
+  visualization: VisualizationMode
   onTargetUpdate: (target: BalloonGameTarget) => void
   onTargetPop: (target: BalloonGameTarget) => void
 }
@@ -30,7 +31,7 @@ export function VisualizerCanvas (props: VisualizerCanvasProps) {
       history.push({ at: now, volume: snapshot.volume, hz: snapshot.hz, peaks: snapshot.peaks })
       history = history.filter(frame => now - frame.at < 10000).slice(-720)
     }
-    drawSpectrumCanvas(canvas, { history, snapshot, target: props.target, difficulty: props.difficulty, onTargetUpdate: props.onTargetUpdate, onTargetPop: props.onTargetPop })
+    drawSpectrumCanvas(canvas, { history, snapshot, target: props.target, difficulty: props.difficulty, visualization: props.visualization, onTargetUpdate: props.onTargetUpdate, onTargetPop: props.onTargetPop })
     animation = window.requestAnimationFrame(tick)
   }
 

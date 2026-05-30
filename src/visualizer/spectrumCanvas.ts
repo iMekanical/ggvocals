@@ -7,12 +7,16 @@ export type SpectrumState = {
   snapshot: MicSnapshot | null
   target: BalloonGameTarget
   difficulty: BalloonDifficulty
+  visualization: VisualizationMode
   onTargetUpdate: (target: BalloonGameTarget) => void
   onTargetPop: (target: BalloonGameTarget) => void
 }
 
+export type VisualizationMode = 'pop-balloon' | 'color-peaks'
+
 let smoothedPitchLineX: number | null = null
 let lastPitchLineAt = 0
+let lastVisualization: VisualizationMode | null = null
 
 export function drawSpectrumCanvas (canvas: HTMLCanvasElement, state: SpectrumState): void {
   const ctx = canvas.getContext('2d')
@@ -20,11 +24,19 @@ export function drawSpectrumCanvas (canvas: HTMLCanvasElement, state: SpectrumSt
   const width = canvas.width
   const height = canvas.height
   ctx.clearRect(0, 0, width, height)
+  if (lastVisualization !== state.visualization) {
+    spectrumDepthWaves = []
+    lastSpectrumDepthAt = 0
+    lastVisualization = state.visualization
+  }
   drawBackdrop(ctx, width, height)
-  drawFrequencyBars(ctx, width, height, state.snapshot)
-  // drawSpectrumDepthLines(ctx, width, height, state.snapshot) // removed travelling left/right waveform layer
-  // drawPitchTrace(ctx, width, height, state.history) // removed travelling pitch trace layer
-  drawBalloonGame(ctx, width, height, state.snapshot, state.target, state.difficulty, state.onTargetUpdate, state.onTargetPop)
+  if (state.visualization === 'color-peaks') {
+    drawSpectrumDepthLines(ctx, width, height, state.snapshot)
+    drawColorPeaksTargetPointer(ctx, width, height, state.target)
+  } else {
+    drawFrequencyBars(ctx, width, height, state.snapshot)
+    drawBalloonGame(ctx, width, height, state.snapshot, state.target, state.difficulty, state.onTargetUpdate, state.onTargetPop)
+  }
   drawReadout(ctx, width, height, state.snapshot, state.target)
 }
 
@@ -86,7 +98,8 @@ function drawPitchTrace (ctx: CanvasRenderingContext2D, width: number, height: n
 
 type DepthWave = {
   at: number
-  points: Array<{ x: number, y: number }>
+  points: Array<{ x: number, y: number, value: number }>
+  maxValue: number
 }
 
 let spectrumDepthWaves: DepthWave[] = []
@@ -96,8 +109,8 @@ function drawSpectrumDepthLines (ctx: CanvasRenderingContext2D, width: number, h
   if (!snapshot) return
   const now = performance.now()
   if (now - lastSpectrumDepthAt >= 125) {
-    const points = spectrumPoints(width, height, snapshot)
-    if (points.length > 1) spectrumDepthWaves.push({ at: now, points })
+    const { points, maxValue } = spectrumPoints(width, height, snapshot)
+    if (points.length > 1) spectrumDepthWaves.push({ at: now, points, maxValue })
     lastSpectrumDepthAt = now
   }
   spectrumDepthWaves = spectrumDepthWaves.filter(wave => now - wave.at <= 5000)
@@ -106,36 +119,48 @@ function drawSpectrumDepthLines (ctx: CanvasRenderingContext2D, width: number, h
     const age = Math.max(0, Math.min(5000, now - wave.at))
     const z = age / 5000 * 3.2
     const alpha = Math.max(0, 1 - age / 5000)
-    const projected = wave.points.map(point => projectDepthPoint(point.x, point.y, z, vanishingPoint))
-    drawSpectrumWave(ctx, projected, Math.max(1.5, width / 420 * (1 / (1 + z))), alpha)
+    const projected = wave.points.map(point => ({ ...projectDepthPoint(point.x, point.y, z, vanishingPoint), value: point.value }))
+    drawSpectrumWave(ctx, projected, Math.max(1.5, width / 420 * (1 / (1 + z))), alpha, wave.maxValue)
   }
 }
 
-function spectrumPoints (width: number, height: number, snapshot: MicSnapshot): Array<{ x: number, y: number }> {
+function spectrumPoints (width: number, height: number, snapshot: MicSnapshot): { points: Array<{ x: number, y: number, value: number }>, maxValue: number } {
   const data = snapshot.frequencyData
   const bars = 96
   const bottom = height * 0.84
-  const points: Array<{ x: number, y: number }> = []
+  const points: Array<{ x: number, y: number, value: number }> = []
+  let maxValue = 0
   for (let i = 0; i < bars; i++) {
     const idx = Math.floor((i / bars) ** 1.8 * (data.length * 0.28))
-    const value = data[idx] / 255
-    points.push({ x: (i / (bars - 1)) * width, y: bottom - Math.max(8, value * height * 0.76) })
+    const value = data[idx]
+    maxValue = Math.max(maxValue, value)
+    const normalized = value / 255
+    points.push({ x: (i / (bars - 1)) * width, y: bottom - Math.max(8, normalized * height * 0.76), value })
   }
-  return points
+  return { points, maxValue }
 }
 
-function drawSpectrumWave (ctx: CanvasRenderingContext2D, points: Array<{ x: number, y: number }>, lineWidth: number, alpha: number): void {
+function drawSpectrumWave (ctx: CanvasRenderingContext2D, points: Array<{ x: number, y: number, value: number }>, lineWidth: number, alpha: number, maxValue: number): void {
   if (points.length < 2) return
+  const redThreshold = maxValue * 0.9
   ctx.save()
   ctx.globalAlpha = alpha
-  ctx.strokeStyle = 'rgb(255, 255, 255)'
   ctx.lineWidth = lineWidth
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
-  ctx.beginPath()
-  ctx.moveTo(points[0].x, points[0].y)
-  for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y)
-  ctx.stroke()
+  ctx.shadowBlur = Math.max(10, lineWidth * 5)
+  for (let i = 1; i < points.length; i++) {
+    const prev = points[i - 1]
+    const point = points[i]
+    const isHot = maxValue > 0 && (prev.value >= redThreshold || point.value >= redThreshold)
+    const hue = 195 + (i / points.length) * 125
+    ctx.strokeStyle = isHot ? '#ff1744' : `hsl(${hue}, 100%, 62%)`
+    ctx.shadowColor = isHot ? '#ff1744' : `hsl(${hue}, 100%, 58%)`
+    ctx.beginPath()
+    ctx.moveTo(prev.x, prev.y)
+    ctx.lineTo(point.x, point.y)
+    ctx.stroke()
+  }
   ctx.restore()
 }
 
@@ -146,6 +171,55 @@ function projectDepthPoint (x: number, y: number, z: number, vanishingPoint: { x
     x: vanishingPoint.x + (x - vanishingPoint.x) * perspective + angleDrift,
     y: vanishingPoint.y + (y - vanishingPoint.y) * perspective - z * 8
   }
+}
+
+function drawColorPeaksTargetPointer (ctx: CanvasRenderingContext2D, width: number, height: number, target: BalloonGameTarget): void {
+  const x = pitchXFromMidi(target.midi, width)
+  const y = height * 0.16
+  const label = `Target ${displayNoteOnly(target.note)}`
+  ctx.save()
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = `1000 ${Math.max(24, Math.min(width, height) * 0.055)}px system-ui, sans-serif`
+  const textWidth = ctx.measureText(label).width
+  const padX = Math.max(16, width * 0.018)
+  const boxW = textWidth + padX * 2
+  const boxH = Math.max(42, Math.min(width, height) * 0.082)
+  const boxX = Math.max(8, Math.min(width - boxW - 8, x - boxW / 2))
+  const boxY = y - boxH / 2
+
+  ctx.shadowColor = '#f97316'
+  ctx.shadowBlur = 22
+  ctx.fillStyle = 'rgba(251, 146, 60, 0.24)'
+  roundRect(ctx, boxX, boxY, boxW, boxH, boxH * 0.34)
+  ctx.fill()
+  ctx.strokeStyle = '#fb923c'
+  ctx.lineWidth = Math.max(3, width / 250)
+  ctx.stroke()
+
+  ctx.shadowColor = '#ffffff'
+  ctx.shadowBlur = 10
+  ctx.fillStyle = '#ffffff'
+  ctx.fillText(label, boxX + boxW / 2, boxY + boxH / 2)
+
+  ctx.shadowColor = '#fb923c'
+  ctx.shadowBlur = 18
+  ctx.strokeStyle = '#fb923c'
+  ctx.fillStyle = '#fb923c'
+  ctx.lineWidth = Math.max(5, width / 180)
+  ctx.beginPath()
+  ctx.moveTo(x, boxY + boxH + 6)
+  ctx.lineTo(x, height * 0.93)
+  ctx.stroke()
+  const arrowY = height * 0.93
+  const arrowSize = Math.max(15, width / 36)
+  ctx.beginPath()
+  ctx.moveTo(x, arrowY)
+  ctx.lineTo(x - arrowSize * 0.48, arrowY - arrowSize)
+  ctx.lineTo(x + arrowSize * 0.48, arrowY - arrowSize)
+  ctx.closePath()
+  ctx.fill()
+  ctx.restore()
 }
 
 function drawBalloonGame (
@@ -469,4 +543,19 @@ function line (ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number
   ctx.moveTo(x1, y1)
   ctx.lineTo(x2, y2)
   ctx.stroke()
+}
+
+function roundRect (ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number): void {
+  const r = Math.min(radius, width / 2, height / 2)
+  ctx.beginPath()
+  ctx.moveTo(x + r, y)
+  ctx.lineTo(x + width - r, y)
+  ctx.quadraticCurveTo(x + width, y, x + width, y + r)
+  ctx.lineTo(x + width, y + height - r)
+  ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height)
+  ctx.lineTo(x + r, y + height)
+  ctx.quadraticCurveTo(x, y + height, x, y + height - r)
+  ctx.lineTo(x, y + r)
+  ctx.quadraticCurveTo(x, y, x + r, y)
+  ctx.closePath()
 }

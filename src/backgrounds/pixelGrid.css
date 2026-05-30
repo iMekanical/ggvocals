@@ -41,6 +41,16 @@
   filter: brightness(0);
 }
 
+.pixel-grid-wrap.disabled .pixel-grid-backdrop,
+.pixel-grid-wrap.disabled .pixel-grid-svg {
+  opacity: 0;
+  filter: brightness(0);
+}
+
+.pixel-grid-wrap.disabled {
+  background: #000;
+}
+
 @keyframes pixelBackdropDrift {
   from { transform: scale(1.03) translate3d(-1%, -1%, 0); }
   to { transform: scale(1.09) translate3d(1.5%, 1%, 0); }

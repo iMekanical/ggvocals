@@ -153,7 +153,11 @@ function cellStyle (cell: Cell, preset: PixelGridPreset, tick: number, viewport:
   return { fill, opacity, transform: `scale(${scale})` }
 }
 
-export function PixelGridBackground () {
+type PixelGridBackgroundProps = {
+  disabled?: boolean
+}
+
+export function PixelGridBackground (props: PixelGridBackgroundProps) {
   const [viewport, setViewport] = createSignal<Viewport>({ width: 1280, height: 720 })
   const [tick, setTick] = createSignal(0)
   const [activeIndex, setActiveIndex] = createSignal(0)
@@ -189,7 +193,7 @@ export function PixelGridBackground () {
 
   return (
     <div
-      class={`pixel-grid-wrap${blackout() ? ' blackout' : ''}`}
+      class={`pixel-grid-wrap${blackout() ? ' blackout' : ''}${props.disabled ? ' disabled' : ''}`}
       data-preset={preset().id}
       aria-hidden="true"
       style={{ '--pixel-grid-background': preset().background ?? '#000' }}
