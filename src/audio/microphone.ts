@@ -15,6 +15,8 @@ export type MicFrame = {
 export type MicSnapshot = {
   volume: number
   hz: number
+  pitchMethod: 'mpm' | 'fft' | 'none'
+  pitchClarity: number
   peaks: FrequencyPeak[]
   timeData: Float32Array<ArrayBuffer>
   frequencyData: Uint8Array<ArrayBuffer>
@@ -68,8 +70,11 @@ export class MicrophoneAnalyser {
     this.analyser.getByteFrequencyData(this.frequencyData)
     const volume = calculateVolume(this.timeData)
     const peaks = detectFftPeaks(this.frequencyData, this.context.sampleRate, this.analyser.fftSize)
-    const hz = volume > 3 && peaks[0] ? peaks[0].hz : 0
-    return { volume, hz, peaks, timeData: this.timeData, frequencyData: this.frequencyData }
+    const mpm = volume > 3 ? detectMpmPitch(this.timeData, this.context.sampleRate) : { hz: 0, clarity: 0 }
+    const useMpm = mpm.hz > 0 && mpm.clarity >= 0.72
+    const hz = useMpm ? mpm.hz : volume > 3 && peaks[0] ? peaks[0].hz : 0
+    const pitchMethod = useMpm ? 'mpm' : hz ? 'fft' : 'none'
+    return { volume, hz, pitchMethod, pitchClarity: useMpm ? mpm.clarity : 0, peaks, timeData: this.timeData, frequencyData: this.frequencyData }
   }
 }
 
@@ -94,4 +99,62 @@ function detectFftPeaks (frequencyData: Uint8Array, sampleRate: number, fftSize:
     }
   }
   return peaks.sort((a, b) => b.value - a.value).slice(0, 8)
+}
+
+function detectMpmPitch (timeData: Float32Array, sampleRate: number): { hz: number, clarity: number } {
+  const minHz = 55
+  const maxHz = 1400
+  const clarityCutoff = 0.72
+  const sampleCount = Math.min(2048, timeData.length)
+  const offset = timeData.length - sampleCount
+  const minTau = Math.max(2, Math.floor(sampleRate / maxHz))
+  const maxTau = Math.min(sampleCount - 2, Math.ceil(sampleRate / minHz))
+  const nsdf = new Float32Array(maxTau + 1)
+
+  for (let tau = 0; tau <= maxTau; tau++) {
+    let acf = 0
+    let divisor = 0
+    const limit = sampleCount - tau
+    for (let i = 0; i < limit; i++) {
+      const a = timeData[offset + i]
+      const b = timeData[offset + i + tau]
+      acf += a * b
+      divisor += a * a + b * b
+    }
+    nsdf[tau] = divisor > 0 ? (2 * acf) / divisor : 0
+  }
+
+  const peaks: Array<{ tau: number, value: number }> = []
+  let tau = minTau
+  while (tau <= maxTau) {
+    while (tau <= maxTau && nsdf[tau] <= 0) tau++
+    if (tau > maxTau) break
+    let maxValue = -Infinity
+    let maxPosition = tau
+    while (tau <= maxTau && nsdf[tau] > 0) {
+      if (nsdf[tau] > maxValue) {
+        maxValue = nsdf[tau]
+        maxPosition = tau
+      }
+      tau++
+    }
+    if (maxValue > clarityCutoff) peaks.push({ tau: maxPosition, value: maxValue })
+  }
+
+  if (!peaks.length) return { hz: 0, clarity: 0 }
+  const best = peaks.reduce((winner, peak) => peak.value > winner.value ? peak : winner, peaks[0])
+  const refinedTau = parabolicTau(nsdf, best.tau)
+  const hz = refinedTau > 0 ? sampleRate / refinedTau : 0
+  if (hz < minHz || hz > maxHz) return { hz: 0, clarity: 0 }
+  return { hz, clarity: best.value }
+}
+
+function parabolicTau (values: Float32Array, tau: number): number {
+  if (tau <= 0 || tau >= values.length - 1) return tau
+  const left = values[tau - 1]
+  const center = values[tau]
+  const right = values[tau + 1]
+  const divisor = left - 2 * center + right
+  if (Math.abs(divisor) < 1e-12) return tau
+  return tau + 0.5 * (left - right) / divisor
 }
